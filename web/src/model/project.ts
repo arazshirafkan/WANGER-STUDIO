@@ -305,7 +305,7 @@ export function usedMedia(p: Project): Set<string> {
   const s = new Set<string>();
   const fx = (l: FxInstance[]) => l.forEach((f) => f.data?.irMediaId && s.add(f.data.irMediaId));
   for (const t of p.tracks) {
-    for (const c of t.clips) if (c.kind === 'audio') { s.add(c.mediaId); if (c.derived) s.add(c.derived.originalMediaId); }
+    for (const c of t.clips) if (c.kind === 'audio') { s.add(c.mediaId); if (c.derived) { s.add(c.derived.originalMediaId); if (c.derived.pitch) s.add(c.derived.pitch.source); } }
     for (const k of t.takes) s.add(k.mediaId);
     if (t.instrument?.mediaId) s.add(t.instrument.mediaId);
     Object.values(t.instrument?.pads ?? {}).forEach((m) => s.add(m));

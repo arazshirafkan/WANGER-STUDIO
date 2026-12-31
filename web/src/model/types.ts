@@ -11,7 +11,7 @@ export interface AutoPoint { t: number; v: number; /** -1..1 shape of the segmen
 export interface AutoLane { id: string; target: string; enabled: boolean; points: AutoPoint[] }
 export interface Send { busId: string; level: number; pre?: boolean }
 
-export interface PitchEdit { settings: CorrectionSettings; notes: PitchNote[] }
+export interface PitchEdit { /** media the notes were analysed on */ source: string; settings: CorrectionSettings; notes: PitchNote[] }
 /** Describes how a derived media asset was produced from the original recording. */
 export interface Derivation { originalMediaId: string; originalOffset: number; originalDuration: number; steps: string[]; pitch?: PitchEdit; stretch?: number }
 
