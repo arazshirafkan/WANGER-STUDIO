@@ -5,7 +5,7 @@ import { gainToDb, Rng } from '../src/dsp/util.ts';
 export const SR = 48000;
 export const sine = (f: number, sec: number, amp = 0.5, sr = SR) => Float32Array.from({ length: Math.round(sec * sr) }, (_, i) => amp * Math.sin((2 * Math.PI * f * i) / sr));
 export const noise = (sec: number, amp = 0.5, sr = SR, seed = 99) => { const r = new Rng(seed); return Float32Array.from({ length: Math.round(sec * sr) }, () => amp * r.bi()); };
-export const rms = (x: Float32Array, a = 0, b = x.length) => { let s = 0; for (let i = a; i < b; i++) s += x[i] * x[i]; return Math.sqrt(s / (b - a)); };
+export const rms = (x: Float32Array, a = 0, b = x.length) => { a = Math.round(a); b = Math.round(b); let s = 0; for (let i = a; i < b; i++) s += x[i] * x[i]; return Math.sqrt(s / (b - a)); };
 export const rmsDb = (x: Float32Array, a = 0, b = x.length) => gainToDb(rms(x, a, b));
 export const peak = (x: Float32Array, a = 0, b = x.length) => { let p = 0; for (let i = a; i < b; i++) p = Math.max(p, Math.abs(x[i])); return p; };
 export const ctx = (tempo = 120) => ({ tempo, media: () => undefined });
