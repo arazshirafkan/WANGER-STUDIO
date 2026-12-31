@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.env
+.pytest_cache/
+.ruff_cache/
+web/test-results/
+web/playwright-report/
+web/e2e/.tmp/
+api/var/
+*.db
+.DS_Store
+*.tsbuildinfo
