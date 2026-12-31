@@ -4,6 +4,7 @@ import { newProject, parseProject, uid, usedMedia } from '../model/project.ts';
 import type { Project } from '../model/types.ts';
 import { db } from '../storage/db.ts';
 import { releasePcm } from '../storage/media.ts';
+import { t as tr } from '../i18n/index.ts';
 
 export type Workspace = 'dashboard' | 'studio' | 'projects' | 'recordings' | 'vocal' | 'guitar' | 'beat' | 'effects' | 'mixing' | 'mastering' | 'assistant' | 'sounds' | 'collab' | 'exports' | 'tutorials' | 'settings';
 export type Tool = 'select' | 'split' | 'auto';
@@ -24,7 +25,7 @@ export const useStudio = create<Studio>((set) => ({
 export const S = () => useStudio.getState();
 
 export function toast(text: string, kind: Toast['kind'] = 'info', o: Partial<Toast> = {}) {
-  const t = { id: uid(), kind, text, ...o };
+  const t = { id: uid(), kind, text: tr(text), ...o };
   S().set({ toasts: [...S().toasts.slice(-4), t] });
   if (!t.sticky) setTimeout(() => dismiss(t.id), kind === 'error' ? 9000 : 4500);
 }

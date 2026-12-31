@@ -1,0 +1,112 @@
+import { useEffect, useState } from 'react';
+import { adviseMix, aiContext } from '../content/advisor.ts';
+import type { AnalysisReport } from '../dsp/analysis.ts';
+import { FX_BY_TYPE } from '../dsp/effects.ts';
+import { clamp } from '../dsp/util.ts';
+import { engine } from '../engine/client.ts';
+import { clock, date, fixed, num, t } from '../i18n/index.ts';
+import { newFx, setTempo, uid } from '../model/project.ts';
+import { api, ApiError, mayEdit, openCloud, ROLES, uploadProject, useCloud, type AiReply, type CloudProject, type Comment, type Invitation, type Member, type Role, type Suggestion, type VersionInfo } from '../state/cloud.ts';
+import { job } from '../state/processing.ts';
+import { useSettings } from '../state/settings.ts';
+import { edit, report, S, toast, useStudio } from '../state/studio.ts';
+import { seek } from '../state/transport.ts';
+import { Account } from '../ui/account.tsx';
+import { setChain } from '../ui/fx.tsx';
+import { Empty, Head, Note, Param, Switch } from '../ui/kit.tsx';
+import { measureMix, ReportTable, renderMix } from './mix.tsx';
+
+/** Shows a suggested effect, lets the user adjust it, hear it, and only then keep it. */
+function SuggestionCard({ s, onDone }: { s: Suggestion; onDone: () => void }) {
+  const p = useStudio((q) => q.project)!, d = FX_BY_TYPE[s.effect], owner = s.track_id && p.tracks.some((x) => x.id === s.track_id) ? s.track_id : 'master', [id] = useState(uid);
+  // Provider output is clamped to the ranges of the real effect; unknown parameters are ignored.
+  const [v, setV] = useState(() => { const o: Record<string, number> = {}; for (const q of d?.params ?? []) { const x = s.parameters.find((y) => y.id === q.id); if (x && Number.isFinite(x.value)) o[q.id] = clamp(x.value, q.min, q.max); } return o; });
+  const chain = owner === 'master' ? p.master.fx : p.tracks.find((x) => x.id === owner)!.fx, live = chain.find((f) => f.id === id);
+  if (!d) return null;
+  const change = (k: string, x: number) => { setV({ ...v, [k]: x }); if (live) setChain(owner, (c) => c.map((f) => (f.id === id ? { ...f, params: { ...f.params, [k]: x } } : f)), `g:sg${id}`); };
+  return <li className="panel p-4 space-y-3" data-suggestion={s.effect}><div className="flex justify-between gap-3"><h3>{s.title}</h3><span className="label">{t('Confidence: {x}', { x: t({ low: 'low', medium: 'medium', high: 'high' }[s.confidence] ?? 'low') })}</span></div><p className="text-dim">{s.reason}</p>
+    <p className="label">{t('{fx} on {track}', { fx: t(d.name), track: owner === 'master' ? t('Master') : p.tracks.find((x) => x.id === owner)!.name })}</p>
+    <div className="flex flex-wrap gap-2">{d.params.filter((q) => q.id in v).map((q) => <Param key={q.id} p={q} value={v[q.id]} onChange={(x) => change(q.id, x)} />)}</div>
+    <div className="flex gap-2 flex-wrap">{!live ? <button type="button" className="btn" onClick={() => setChain(owner, (c) => [...c, { ...newFx(s.effect, v), id }])}>{t('Preview in project')}</button> : <><button type="button" className="btn" aria-pressed={!live.enabled} onClick={() => setChain(owner, (c) => c.map((f) => (f.id === id ? { ...f, enabled: !f.enabled } : f)))}>{live.enabled ? t('Hear without it') : t('Hear with it')}</button><button type="button" className="btn btn-pri" onClick={() => { setChain(owner, (c) => c.map((f) => (f.id === id ? { ...f, enabled: true, id: uid() } : f))); toast('Applied. Undo restores the previous state.', 'ok'); onDone(); }}>{t('Keep')}</button></>}<button type="button" className="btn btn-ghost" onClick={() => { if (live) setChain(owner, (c) => c.filter((f) => f.id !== id)); onDone(); }}>{t('Reject')}</button></div></li>;
+}
+interface AiStatus { enabled: boolean; providers: { id: string; models: string[] }[]; monthly_limit: number; used_this_month: number }
+export function Assistant() {
+  const p = useStudio((s) => s.project)!, user = useCloud((s) => s.user), { aiConsent, set, lang } = useSettings();
+  const [a, setA] = useState<AnalysisReport | null>(null), [sug, setSug] = useState<(Suggestion & { k: string })[]>([]), [est, setEst] = useState<{ tempo: { value: number; confidence: number } | null; key: { value: string; confidence: number } | null } | null>(null);
+  const [st, setSt] = useState<AiStatus | null>(null), [prov, setProv] = useState(''), [model, setModel] = useState(''), [q, setQ] = useState(''), [reply, setReply] = useState<AiReply | null>(null), [busy, setBusy] = useState(false), [show, setShow] = useState(false);
+  useEffect(() => { if (user) void api<AiStatus>('GET', '/ai/status').then((s) => { setSt(s); setProv(s.providers[0]?.id ?? ''); setModel(s.providers[0]?.models[0] ?? ''); }).catch(() => setSt(null)); }, [user]);
+  const key = (l: Suggestion[]) => l.map((s) => ({ ...s, k: uid() }));
+  const check = async () => { try { const r = await measureMix(); if (r) { setA(r); setSug(key(adviseMix(r, S().project!))); } } catch (e) { report(e); } };
+  const estimate = async () => { try { const pcm = await renderMix(true); if (pcm) setEst(await job('Listening for tempo and key', 'tempoKey', { pcm })); } catch (e) { report(e); } };
+  const ask = async (e: React.FormEvent) => { e.preventDefault(); setBusy(true); try { const r = await api<AiReply>('POST', '/ai/assist', { provider: prov, model, question: q, language: lang, context: aiContext(p, a) }); setReply(r); setSug(key(r.suggestions)); } catch (x) { report(x); } finally { setBusy(false); } };
+  return <div className="page"><Head title={t('Assistant')} />
+    <div className="grid gap-5 lg:grid-cols-2 items-start"><section className="space-y-4"><div className="panel p-4 space-y-3"><h2>{t('Mix check')}</h2><p className="text-dim">{t('Measures your mix on this device and compares it with fixed rules. No AI and no upload.')}</p><div className="flex gap-2 flex-wrap"><button type="button" className="btn btn-pri" onClick={() => void check()}>{t('Check my mix')}</button><button type="button" className="btn" onClick={() => void estimate()}>{t('Estimate tempo and key')}</button></div>
+        {est && <div className="space-y-1">{est.tempo ? <p>{t('Tempo {x} BPM, confidence {c}%', { x: fixed(est.tempo.value), c: Math.round(est.tempo.confidence * 100) })} <button type="button" className="btn btn-sm" onClick={() => edit((y) => setTempo(y, Math.round(est.tempo!.value * 10) / 10))}>{t('Use')}</button></p> : <p>{t('No steady tempo found')}</p>}{est.key && <p>{t('Key {x}, confidence {c}%', { x: est.key.value, c: Math.round(est.key.confidence * 100) })} <button type="button" className="btn btn-sm" onClick={() => edit((y) => ({ ...y, key: est.key!.value }))}>{t('Use')}</button></p>}<p className="label">{t('Estimates assume one steady tempo and key. You can always type the correct value yourself.')}</p></div>}
+        {a && <ReportTable cols={[{ name: t('Mix'), a }]} />}</div>
+      <div className="panel p-4 space-y-3"><h2>{t('Ask an AI model')}</h2>{!user ? <><p className="text-dim">{t('Optional. Sign in to use a model configured on your server.')}</p><Account /></> : !st?.enabled ? <Note>{t('No AI provider is configured on this server. The mix check and all editing work without one.')}</Note> : <form className="space-y-3" onSubmit={(e) => void ask(e)}>
+        <div className="flex gap-3 flex-wrap"><label className="label flex flex-col gap-1">{t('Provider')}<select className="field" value={prov} onChange={(e) => { setProv(e.target.value); setModel(st.providers.find((x) => x.id === e.target.value)!.models[0]); }}>{st.providers.map((x) => <option key={x.id}>{x.id}</option>)}</select></label><label className="label flex flex-col gap-1">{t('Model')}<select className="field" value={model} onChange={(e) => setModel(e.target.value)}>{st.providers.find((x) => x.id === prov)?.models.map((m) => <option key={m}>{m}</option>)}</select></label></div>
+        <label className="label flex flex-col gap-1">{t('Question')}<textarea className="field" rows={3} required maxLength={2000} value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Why does my chorus sound smaller than the verse?')} /></label>
+        <label className="flex items-start gap-2"><Switch on={aiConsent} label={t('Allow sending project settings')} onChange={(v) => set({ aiConsent: v })} /><span>{t('Send my question and the project settings shown below to {x}. Audio, names and lyrics are never sent.', { x: prov })}</span></label>
+        <button type="button" className="text-brass underline" aria-expanded={show} onClick={() => setShow(!show)}>{t('See exactly what is sent')}</button>{show && <pre dir="ltr" className="mono bg-well p-3 rounded max-h-60 overflow-auto">{JSON.stringify(aiContext(p, a), null, 1)}</pre>}
+        <div className="flex items-center gap-3"><button type="submit" className="btn btn-pri" disabled={busy || !aiConsent || !q.trim()}>{busy ? t('Waiting for a reply…') : t('Ask')}</button><span className="label">{t('{a} of {b} requests used this month', { a: st.used_this_month, b: st.monthly_limit })}</span></div></form>}
+        {reply && <div className="border-t border-line pt-3 space-y-1"><p className="whitespace-pre-wrap" dir="auto">{reply.answer}</p><p className="label" dir="auto">{t('AI-generated by {m}. {n} tokens. Check it with your ears.', { m: reply.model, n: reply.usage.input_tokens + reply.usage.output_tokens })}</p></div>}</div></section>
+      <section><h2 className="mb-2">{t('Suggestions')}</h2>{sug.length ? <ul className="space-y-3">{sug.map((s) => <SuggestionCard key={s.k} s={s} onDone={() => setSug((l) => l.filter((x) => x.k !== s.k))} />)}</ul> : <p className="text-dim">{a ? t('Nothing stands out. That does not mean the mix is finished; it means no rule was triggered.') : t('Suggestions appear here. Nothing changes until you preview or keep one.')}</p>}</section></div></div>;
+}
+
+/* ---------- Collaboration ---------- */
+const RN: Record<Role, string> = { OWNER: 'Owner', PRODUCER: 'Producer', EDITOR: 'Editor', RECORDING_ARTIST: 'Recording artist', REVIEWER: 'Reviewer', VIEWER: 'Viewer' };
+const RD: Record<Role, string> = { OWNER: 'Full control', PRODUCER: 'Edit, invite and restore versions', EDITOR: 'Edit and comment', RECORDING_ARTIST: 'Add recordings and comment', REVIEWER: 'Listen and comment', VIEWER: 'Listen only' };
+function Comments({ pid, role, me }: { pid: string; role: Role; me: string }) {
+  const p = useStudio((s) => s.project)!, [l, setL] = useState<Comment[]>([]), [b, setB] = useState(''), [at, setAt] = useState(true), [tr, setTr] = useState(''), [rev, setRev] = useState(false), [reply, setReply] = useState<string | null>(null);
+  const load = () => void api<Comment[]>('GET', `/projects/${pid}/comments`).then(setL).catch(report);
+  useEffect(() => { load(); const i = setInterval(() => { if (!document.hidden) load(); }, 20_000); return () => clearInterval(i); }, [pid]);
+  const send = async (e: React.FormEvent) => { e.preventDefault(); try { await api('POST', `/projects/${pid}/comments`, { body: b, kind: rev ? 'review_request' : 'comment', time_sec: at && !reply ? engine.position : null, track_id: reply ? null : tr || null, parent_id: reply }); setB(''); setReply(null); setRev(false); load(); } catch (x) { report(x); } };
+  const row = (c: Comment, sub = false) => <li key={c.id} className={`${sub ? 'ms-6 border-s border-line ps-3' : ''} py-2 ${c.resolved ? 'opacity-55' : ''}`}><div className="flex gap-2 items-center flex-wrap"><strong dir="auto">{c.author}</strong><span className="label">{date(c.created_at)}</span>{c.kind === 'review_request' && <span className="text-brass">{t('Review requested')}</span>}{c.time_sec !== null && <button type="button" className="btn btn-sm mono" onClick={() => seek(c.time_sec!)}>{clock(c.time_sec, 1)}</button>}{c.track_id && <span className="label" dir="auto">{p.tracks.find((x) => x.id === c.track_id)?.name ?? t('Deleted track')}</span>}</div><p dir="auto" className="whitespace-pre-wrap">{c.body}</p>{role !== 'VIEWER' && !sub && <div className="flex gap-2"><button type="button" className="label underline" onClick={() => setReply(c.id)}>{t('Reply')}</button><button type="button" className="label underline" onClick={() => void api('PATCH', `/projects/${pid}/comments/${c.id}`, { resolved: !c.resolved }).then(load).catch(report)}>{c.resolved ? t('Reopen') : t('Resolve')}</button>{(c.author_id === me || role === 'OWNER') && <button type="button" className="label underline" onClick={() => void api('DELETE', `/projects/${pid}/comments/${c.id}`).then(load).catch(report)}>{t('Delete')}</button>}</div>}</li>;
+  return <section className="panel p-4"><h2>{t('Comments')}</h2><ul className="divide-y divide-line">{l.filter((c) => !c.parent_id).flatMap((c) => [row(c), ...l.filter((r) => r.parent_id === c.id).map((r) => row(r, true))])}</ul>{!l.length && <p className="text-dim py-3">{t('No comments yet.')}</p>}
+    {role !== 'VIEWER' && <form className="space-y-2 pt-3 border-t border-line" onSubmit={(e) => void send(e)}>{reply && <p className="label">{t('Replying to a comment')} <button type="button" className="underline" onClick={() => setReply(null)}>{t('Cancel')}</button></p>}<textarea className="field w-full" rows={2} required maxLength={4000} aria-label={t('Comment')} value={b} onChange={(e) => setB(e.target.value)} />{!reply && <div className="flex gap-4 flex-wrap items-center"><label className="flex gap-2"><input type="checkbox" checked={at} onChange={(e) => setAt(e.target.checked)} />{t('At the playhead')}</label><select className="field" aria-label={t('Track')} value={tr} onChange={(e) => setTr(e.target.value)}><option value="">{t('Whole project')}</option>{p.tracks.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select><label className="flex gap-2"><input type="checkbox" checked={rev} onChange={(e) => setRev(e.target.checked)} />{t('Ask for a review')}</label></div>}<button type="submit" className="btn btn-pri">{t('Send')}</button></form>}</section>;
+}
+function People({ pid, role, me }: { pid: string; role: Role; me: string }) {
+  const [m, setM] = useState<Member[]>([]), [inv, setInv] = useState<Invitation[]>([]), [email, setE] = useState(''), [r, setR] = useState<Role>('EDITOR'), boss = role === 'OWNER' || role === 'PRODUCER';
+  const load = () => { void api<Member[]>('GET', `/projects/${pid}/members`).then(setM).catch(report); if (boss) void api<Invitation[]>('GET', `/projects/${pid}/invitations`).then(setInv).catch(report); };
+  useEffect(load, [pid]);
+  return <section className="panel p-4 space-y-3"><h2>{t('People')}</h2><ul className="divide-y divide-line">{m.map((x) => <li key={x.user_id} className="flex items-center gap-2 py-2"><span className="flex-1" dir="auto">{x.display_name}</span>{role === 'OWNER' && x.role !== 'OWNER' ? <select className="field" aria-label={t('Role of {name}', { name: x.display_name })} value={x.role} onChange={(e) => void api('PATCH', `/projects/${pid}/members/${x.user_id}`, { role: e.target.value }).then(load).catch(report)}>{ROLES.map((k) => <option key={k} value={k}>{t(RN[k])}</option>)}</select> : <span className="label" title={t(RD[x.role])}>{t(RN[x.role])}</span>}{x.role !== 'OWNER' && (role === 'OWNER' || x.user_id === me) && <button type="button" className="btn btn-sm btn-ghost" onClick={() => void api('DELETE', `/projects/${pid}/members/${x.user_id}`).then(load).catch(report)}>{x.user_id === me ? t('Leave') : t('Remove')}</button>}</li>)}{inv.map((i) => <li key={i.id} className="flex items-center gap-2 py-2 text-dim"><span className="flex-1" dir="ltr">{i.email}</span><span className="label">{t('Invited')} · {t(RN[i.role])}</span><button type="button" className="btn btn-sm btn-ghost" onClick={() => void api('DELETE', `/projects/${pid}/invitations/${i.id}`).then(load).catch(report)}>{t('Withdraw')}</button></li>)}</ul>
+    {boss && <form className="flex gap-2 flex-wrap" onSubmit={(e) => { e.preventDefault(); void api('POST', `/projects/${pid}/invitations`, { email, role: r }).then(() => { setE(''); load(); toast('Invitation created. It appears for them after they sign in with that address; no email is sent.', 'ok'); }).catch(report); }}><input className="field flex-1 min-w-40" dir="ltr" type="email" required placeholder="name@example.com" aria-label={t('Email')} value={email} onChange={(e) => setE(e.target.value)} /><select className="field" aria-label={t('Role')} value={r} onChange={(e) => setR(e.target.value as Role)}>{ROLES.map((k) => <option key={k} value={k}>{t(RN[k])}</option>)}</select><button type="submit" className="btn">{t('Invite')}</button><p className="label w-full">{t(RD[r])}</p></form>}</section>;
+}
+function CloudVersions({ pid, role }: { pid: string; role: Role }) {
+  const p = useStudio((s) => s.project)!, [l, setL] = useState<VersionInfo[]>([]), [diff, setDiff] = useState<string[] | null>(null);
+  useEffect(() => { void api<VersionInfo[]>('GET', `/projects/${pid}/versions`).then(setL).catch(report); }, [pid, p.cloud?.revision]);
+  return <section className="panel p-4"><h2>{t('Cloud versions')}</h2><ul className="divide-y divide-line max-h-72 overflow-auto">{l.map((v) => <li key={v.revision} className="flex items-center gap-2 py-2"><span className="flex-1">#{num(v.revision)} <span dir="auto">{v.label}</span><span className="label block">{v.author} · {date(v.created_at)}</span></span><button type="button" className="btn btn-sm" onClick={() => void api<{ document: typeof p }>('GET', `/projects/${pid}/versions/${v.revision}`).then((r) => setDiff(compare(r.document, p))).catch(report)}>{t('Compare')}</button>{(role === 'OWNER' || role === 'PRODUCER') && v.revision !== l[0]?.revision && <button type="button" className="btn btn-sm" onClick={() => void api('POST', `/projects/${pid}/versions/${v.revision}/restore`).then(() => openCloud(pid)).catch(report)}>{t('Restore')}</button>}</li>)}</ul>{diff && <div className="pt-3"><h3>{t('Changes since that version')}</h3><ul className="list-disc ps-5">{diff.length ? diff.map((d) => <li key={d} dir="auto">{d}</li>) : <li>{t('No differences')}</li>}</ul></div>}</section>;
+}
+/** Human-readable differences between two documents. */
+export function compare(a: NonNullable<ReturnType<typeof S>['project']>, b: typeof a): string[] {
+  const o: string[] = [];
+  if (a.tempo !== b.tempo) o.push(t('Tempo {a} → {b}', { a: a.tempo, b: b.tempo }));
+  if (a.name !== b.name) o.push(t('Name “{a}” → “{b}”', { a: a.name, b: b.name }));
+  if (a.master.volume !== b.master.volume || JSON.stringify(a.master.fx) !== JSON.stringify(b.master.fx)) o.push(t('Master settings changed'));
+  for (const x of a.tracks) if (!b.tracks.some((y) => y.id === x.id)) o.push(t('Removed track “{name}”', { name: x.name }));
+  for (const y of b.tracks) {
+    const x = a.tracks.find((q) => q.id === y.id);
+    if (!x) { o.push(t('Added track “{name}”', { name: y.name })); continue; }
+    const w: string[] = [];
+    if (x.name !== y.name) w.push(t('renamed'));
+    if (x.volume !== y.volume) w.push(t('volume {a} → {b} dB', { a: fixed(x.volume), b: fixed(y.volume) }));
+    if (x.pan !== y.pan) w.push(t('pan'));
+    if (x.clips.length !== y.clips.length) w.push(t('clips {a} → {b}', { a: x.clips.length, b: y.clips.length })); else if (JSON.stringify(x.clips) !== JSON.stringify(y.clips)) w.push(t('clips edited'));
+    if (JSON.stringify(x.fx) !== JSON.stringify(y.fx)) w.push(t('effects'));
+    if (x.takes.length !== y.takes.length) w.push(t('takes'));
+    if (w.length) o.push(`${y.name}: ${w.join(', ')}`);
+  }
+  return o;
+}
+export function Collab() {
+  const p = useStudio((s) => s.project)!, { user, role, busy } = useCloud(), [list, setList] = useState<CloudProject[]>([]), [mine, setMine] = useState<Invitation[]>([]), [conflict, setConflict] = useState(false), pid = p.cloud?.projectId, r = role ?? list.find((x) => x.id === pid)?.role;
+  const load = () => { if (user) { void api<CloudProject[]>('GET', '/projects').then(setList).catch(report); void api<Invitation[]>('GET', '/invitations').then(setMine).catch(() => {}); } };
+  useEffect(load, [user, p.cloud?.revision]);
+  const up = async () => { try { setConflict(false); await uploadProject(); load(); toast('Uploaded', 'ok'); } catch (e) { if (e instanceof ApiError && e.status === 409) setConflict(true); else report(e); } };
+  if (!user) return <div className="page"><Head title={t('Collaboration')} sub={t('Sign in to share this project, comment at a point in time, and keep versions on your server.')} /><div className="panel p-4 max-w-xl"><Account /></div></div>;
+  return <div className="page"><Head title={t('Collaboration')}><button type="button" className="btn btn-pri" disabled={!!busy || !mayEdit()} onClick={() => void up()}>{pid ? t('Upload my changes') : t('Upload this project')}</button></Head>
+    {conflict && <div className="panel p-4 mb-4 !border-rec" role="alert"><h2>{t('Someone else saved first')}</h2><p className="text-dim">{t('Your changes are safe on this device. Opening the newer version stores yours as a local version you can restore or compare.')}</p><button type="button" className="btn mt-2" onClick={() => { setConflict(false); void openCloud(pid!).catch(report); }}>{t('Open the newer version')}</button></div>}
+    {mine.map((i) => <div key={i.id} className="panel p-3 mb-3 flex items-center gap-3 !border-brass"><span className="flex-1">{t('You are invited to “{name}” as {role}.', { name: i.project_name, role: t(RN[i.role]) })}</span><button type="button" className="btn btn-pri" onClick={() => void api('POST', `/invitations/${i.id}/accept`).then(load).catch(report)}>{t('Accept')}</button><button type="button" className="btn" onClick={() => void api('POST', `/invitations/${i.id}/decline`).then(load).catch(report)}>{t('Decline')}</button></div>)}
+    <div className="grid gap-4 lg:grid-cols-2 items-start">{pid && r ? <><Comments pid={pid} role={r} me={user.id} /><div className="space-y-4"><People pid={pid} role={r} me={user.id} /><CloudVersions pid={pid} role={r} /></div></> : <Note>{t('This project exists only on this device. Upload it to invite people.')}</Note>}
+      <section className="panel p-4"><h2>{t('Cloud projects')}</h2>{list.length ? <ul className="divide-y divide-line">{list.map((x) => <li key={x.id} className="flex items-center gap-2 py-2"><span className="flex-1" dir="auto">{x.name}<span className="label block">{t(RN[x.role])} · {date(x.updated_at)}</span></span><button type="button" className="btn btn-sm" onClick={() => void openCloud(x.id).catch(report)}>{t('Open')}</button></li>)}</ul> : <Empty>{t('Nothing uploaded yet.')}</Empty>}</section></div></div>;
+}

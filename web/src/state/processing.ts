@@ -4,12 +4,13 @@ import { JobCancelled, runJob, type JobName, type Jobs } from '../engine/jobs.ts
 import { clipMedia, findClip, mapClip, usedMedia } from '../model/project.ts';
 import type { AudioClip, Derivation, FxInstance, PitchEdit, Project } from '../model/types.ts';
 import { getPcm, storePcm } from '../storage/media.ts';
+import { t } from '../i18n/index.ts';
 import { edit, report, S, toast } from './studio.ts';
 
 /** Run a worker job with a progress bar and cancel button. Resolves null when cancelled or failed. */
 export async function job<K extends JobName>(label: string, name: K, args: Jobs[K][0]): Promise<Jobs[K][1] | null> {
   const ac = new AbortController();
-  S().set({ job: { label, progress: 0, cancel: () => ac.abort() } });
+  S().set({ job: { label: t(label), progress: 0, cancel: () => ac.abort() } });
   try { return await runJob(name, args, { signal: ac.signal, onProgress: (p) => { const j = S().job; if (j) S().set({ job: { ...j, progress: p } }); } }); }
   catch (e) { if (e instanceof JobCancelled) toast('Cancelled'); else report(e); return null; }
   finally { S().set({ job: null }); }
@@ -47,7 +48,7 @@ export const stretchClip = (id: string, ratio: number) => derive(id, 'Time stret
 export const transposeClip = (id: string, semitones: number) => derive(id, 'Transpose', (pcm) => job('Transposing', 'transpose', { pcm, semitones }));
 export const printFx = (id: string, fx: FxInstance[], step: string) => derive(id, step, (pcm) => job('Processing', 'fxRender', { pcm, fx, tempo: S().project!.tempo }));
 export const spectralCut = (id: string, b: { t0: number; t1: number; f0: number; f1: number; gainDb: number }) => derive(id, 'Spectral edit', (pcm) => job('Processing', 'spectralCut', { pcm, ...b }));
-export const declickClip = (id: string, sensitivity: number) => derive(id, 'De-click', async (pcm) => { const r = await job('Removing clicks', 'declick', { pcm, sensitivity }); if (r) toast(`${r.count} clicks repaired`); return r?.count ? r.pcm : null; });
+export const declickClip = (id: string, sensitivity: number) => derive(id, 'De-click', async (pcm) => { const r = await job('Removing clicks', 'declick', { pcm, sensitivity }); if (r) toast(t('{n} clicks repaired', { n: r.count })); return r?.count ? r.pcm : null; });
 
 /** Pitch correction always starts from the source it was analysed on, so repeated edits never stack artefacts. */
 export async function applyPitch(id: string, track: PitchTrack, pitch: PitchEdit) {

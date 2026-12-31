@@ -89,15 +89,15 @@ function Toolbar() {
   const p = useStudio((s) => s.project)!, tool = useStudio((s) => s.tool), snap = useStudio((s) => s.snap), past = useStudio((s) => s.past.length), fut = useStudio((s) => s.future.length), load = useRef<HTMLSpanElement>(null), warned = useRef(0);
   useFrame(() => { if (load.current) load.current.textContent = engine.ctx ? `${Math.round(engine.load * 100)}%` : '–'; if (engine.load > 0.85 && performance.now() - warned.current > 30_000 && S().playing) { warned.current = performance.now(); toast(t('Audio processing is close to the limit of this device. Print effects or bypass some to avoid drop-outs.'), 'error'); } });
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2 border-b border-line bg-panel">
-      <div className="flex flex-col min-w-0"><input className="bg-transparent font-semibold text-[14px] w-40 rounded px-1 -ms-1 focus:bg-well" aria-label={t('Project name')} value={p.name} onChange={(e) => edit((q) => ({ ...q, name: e.target.value }), 'pname')} onBlur={(e) => { if (!e.target.value.trim()) edit((q) => ({ ...q, name: t('Untitled project') }), 'pname'); }} /><SaveBadge /></div>
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 px-3 py-2 border-b border-line bg-panel">
+      <div className="flex flex-col min-w-0"><input className="bg-transparent font-semibold text-[14px] w-32 2xl:w-52 rounded px-1 -ms-1 focus:bg-well" aria-label={t('Project name')} value={p.name} onChange={(e) => edit((q) => ({ ...q, name: e.target.value }), 'pname')} onBlur={(e) => { if (!e.target.value.trim()) edit((q) => ({ ...q, name: t('Untitled project') }), 'pname'); }} /><SaveBadge /></div>
       <div className="flex gap-1"><IconBtn n="undo" label={tip('undo')} disabled={!past} onClick={undo} /><IconBtn n="redo" label={tip('redo')} disabled={!fut} onClick={redo} /></div>
       <Transport /><TempoSig />
       <div className="flex gap-1 max-md:hidden" role="group" aria-label={t('Editing tools')}>{([['select', 'cursor', 'toolSelect'], ['split', 'split', 'toolSplit'], ['auto', 'auto', 'toolAuto']] as [Tool, string, ActionId][]).map(([k, n, a]) => <IconBtn key={k} n={n} label={tip(a)} on={tool === k} onClick={() => S().set({ tool: k })} />)}</div>
       <label className="flex items-center gap-1.5 label max-md:hidden">{t('Snap')}<select className="field" value={snap} onChange={(e) => S().set({ snap: +e.target.value })}>{[[0, t('Off')], [4, '1/1'], [1, '1/4'], [0.5, '1/8'], [1 / 3, '1/8 T'], [0.25, '1/16'], [0.125, '1/32']].map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select></label>
       <div className="flex gap-1 max-md:hidden"><button type="button" className="btn btn-icon" aria-label={tip('zoomOut')} title={tip('zoomOut')} onClick={() => zoomBy(1 / 1.4)}>−</button><button type="button" className="btn btn-icon" aria-label={tip('zoomIn')} title={tip('zoomIn')} onClick={() => zoomBy(1.4)}>+</button></div>
       <div className="flex-1" />
-      <span className="mono text-faint max-lg:hidden" title={t('Audio engine load')} dir="ltr">DSP <span ref={load} /></span>
+      <span className="mono text-faint max-2xl:hidden" title={t('Audio engine load')} dir="ltr">DSP <span ref={load} /></span>
       <label className="btn cursor-pointer"><Icon n="folder" />{t('Import')}<input type="file" multiple accept="audio/*,.wav,.mp3,.flac,.ogg,.m4a,.mid,.midi" className="sr-only" data-testid="import" onChange={(e) => { const f = [...(e.target.files ?? [])]; e.target.value = ''; void importFiles(f, 0); }} /></label>
       <button type="button" className="btn btn-pri" onClick={() => S().set({ exportOpen: true })}><Icon n="export" />{t('Export')}</button>
     </div>
@@ -141,7 +141,7 @@ export function Inspector() {
 
 export function Studio() {
   const bottom = useStudio((s) => s.bottom), track = useStudio((s) => s.project!.tracks.find((x) => x.id === s.track));
-  const [L, setL] = useState(230), [R, setR] = useState(330), [B, setB] = useState(330), [show, setShow] = useState({ l: window.innerWidth > 1180, r: window.innerWidth > 900 });
+  const [L, setL] = useState(230), [R, setR] = useState(330), [B, setB] = useState(350), [show, setShow] = useState({ l: window.innerWidth > 1180, r: window.innerWidth > 900 });
   const H = clamp(B, 150, Math.max(150, window.innerHeight - 330));
   return (
     <div className="h-full flex flex-col min-h-0">
