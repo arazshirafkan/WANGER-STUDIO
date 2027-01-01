@@ -169,9 +169,9 @@ export function Menu({ button, children, align = 'start', w = 220 }: { button: (
 export const Empty = ({ children, action }: { children: ReactNode; action?: ReactNode }) => <div className="py-10 text-center text-dim flex flex-col items-center gap-3"><p className="max-w-[52ch]">{children}</p>{action}</div>;
 export const Head = ({ title, sub, children }: { title: string; sub?: string; children?: ReactNode }) => <header className="flex flex-wrap items-end justify-between gap-3 mb-5"><div><h1>{title}</h1>{sub && <p className="text-dim max-w-[70ch]">{sub}</p>}</div><div className="flex gap-2 flex-wrap items-center">{children}</div></header>;
 export const Note = ({ children, warn }: { children: ReactNode; warn?: boolean }) => <p className={`rounded-md px-3 py-2 text-[12.5px] ${warn ? 'bg-[#3b2a16] text-[#f1cf94]' : 'bg-raise text-dim'}`}>{children}</p>;
-export function Splitter({ onDrag, vertical, label }: { onDrag: (d: number) => void; vertical?: boolean; label: string }) {
+export function Splitter({ onDrag, vertical, label, value }: { value: number; onDrag: (d: number) => void; vertical?: boolean; label: string }) {
   const last = useRef<number | null>(null);
-  return <div role="separator" tabIndex={0} aria-label={label} aria-orientation={vertical ? 'vertical' : 'horizontal'} className={`${vertical ? 'w-1.5 cursor-col-resize' : 'h-1.5 cursor-row-resize'} shrink-0 touch-none bg-bg hover:bg-brass/50 max-md:hidden`}
+  return <div role="separator" tabIndex={0} aria-valuenow={Math.round(value)} aria-valuemin={100} aria-valuemax={900} aria-label={label} aria-orientation={vertical ? 'vertical' : 'horizontal'} className={`${vertical ? 'w-1.5 cursor-col-resize' : 'h-1.5 cursor-row-resize'} shrink-0 touch-none bg-bg hover:bg-brass/50 max-md:hidden`}
     onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); last.current = vertical ? e.clientX : e.clientY; }} onPointerMove={(e) => { if (last.current === null) return; const v = vertical ? e.clientX : e.clientY; onDrag(v - last.current); last.current = v; }} onPointerUp={() => { last.current = null; }}
     onKeyDown={(e) => { const k = vertical ? { ArrowLeft: -16, ArrowRight: 16 }[e.key] : { ArrowUp: -16, ArrowDown: 16 }[e.key]; if (k) { e.preventDefault(); e.stopPropagation(); onDrag(k); } }} />;
 }

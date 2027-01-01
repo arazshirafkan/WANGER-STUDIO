@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/dist
+**/__pycache__
+**/.env
+**/test-results
+api/tests
+api/data
+*.egg-info
+web/e2e/.tmp

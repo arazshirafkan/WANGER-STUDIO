@@ -14,6 +14,8 @@ requires = ["setuptools>=75"]
 build-backend = "setuptools.build_meta"
 [tool.setuptools.packages.find]
 include = ["wanger*"]
+[tool.setuptools.package-data]
+"wanger.ai" = ["effects.json"]
 [tool.ruff]
 line-length = 140
 [tool.ruff.lint]

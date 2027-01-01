@@ -1,0 +1,20 @@
+# Local use: `docker compose up --build`, then open http://localhost:8000
+services:
+  db:
+    image: postgres:16
+    environment: { POSTGRES_USER: wanger, POSTGRES_PASSWORD: "${DB_PASSWORD:-wanger}", POSTGRES_DB: wanger }
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U wanger"], interval: 5s, retries: 10 }
+  app:
+    build: .
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: "postgresql+psycopg://wanger:${DB_PASSWORD:-wanger}@db:5432/wanger"
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"   # set to true behind https
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      OPENAI_BASE_URL: "${OPENAI_BASE_URL:-}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      OPENAI_MODELS: "${OPENAI_MODELS:-}"
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["media:/data"]
+volumes: { db: {}, media: {} }

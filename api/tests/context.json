@@ -1,0 +1,79 @@
+{
+ "tempo": 96,
+ "time_signature": "4/4",
+ "key": "A minor",
+ "genre": "Demo",
+ "tracks": [
+  {
+   "id": "t0",
+   "type": "drum",
+   "volume_db": -4,
+   "pan": 0,
+   "muted": false,
+   "clips": 1,
+   "effects": [
+    "compressor"
+   ]
+  },
+  {
+   "id": "t1",
+   "type": "instrument",
+   "volume_db": -6,
+   "pan": 0,
+   "muted": false,
+   "clips": 1,
+   "effects": []
+  },
+  {
+   "id": "t2",
+   "type": "instrument",
+   "volume_db": -9,
+   "pan": -0.15,
+   "muted": false,
+   "clips": 1,
+   "effects": []
+  },
+  {
+   "id": "t3",
+   "type": "instrument",
+   "volume_db": -13,
+   "pan": 0.2,
+   "muted": false,
+   "clips": 1,
+   "effects": [
+    "delay"
+   ]
+  },
+  {
+   "id": "t4",
+   "type": "bus",
+   "volume_db": 0,
+   "pan": 0,
+   "muted": false,
+   "clips": 0,
+   "effects": [
+    "reverb"
+   ]
+  }
+ ],
+ "master_effects": [
+  "eq",
+  "limiter"
+ ],
+ "measurements": {
+  "integrated_lufs": -2.3,
+  "true_peak_dbtp": -0.1,
+  "crest_db": 3.4,
+  "loudness_range": 0,
+  "stereo_correlation": 1,
+  "bands_db": {
+   "Sub": 49.2,
+   "Bass": 92,
+   "Low mid": 17.7,
+   "Mid": -2.7,
+   "High mid": -35.2,
+   "High": -58.1,
+   "Air": -62.9
+  }
+ }
+}

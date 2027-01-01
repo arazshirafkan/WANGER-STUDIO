@@ -36,7 +36,7 @@ export function useShortcuts() {
       let c = comboOf(e);
       if (c === 'Backspace') c = 'Delete';
       // A focused button keeps its native Space/Enter behaviour except in the timeline.
-      if (c === 'Space' && el.closest('button,[role=switch],[role=gridcell]')) return;
+      if (c === 'Space' && el.closest('button,[role=switch]')) return;
       const a = (Object.entries(useSettings.getState().keys) as [ActionId, string][]).find(([, k]) => k === c);
       if (a) { e.preventDefault(); runAction(a[0]); }
     };
@@ -147,7 +147,7 @@ export function Studio() {
     <div className="h-full flex flex-col min-h-0">
       <Toolbar />
       <div className="flex-1 min-h-0 flex" dir="ltr">
-        {show.l && <><aside className="bg-panel shrink-0 max-md:hidden" style={{ width: L }} dir={document.documentElement.dir} aria-label={t('Browser')}><Browser /></aside><Splitter vertical label={t('Resize browser')} onDrag={(d) => setL((v) => clamp(v + d, 170, 420))} /></>}
+        {show.l && <><aside className="bg-panel shrink-0 max-md:hidden" style={{ width: L }} dir={document.documentElement.dir} aria-label={t('Browser')}><Browser /></aside><Splitter vertical value={L} label={t('Resize browser')} onDrag={(d) => setL((v) => clamp(v + d, 170, 420))} /></>}
         <main className="flex-1 min-w-0 flex flex-col">
           <Timeline />
           <div className="flex items-center gap-1 bg-panel border-t border-line px-2 py-1" dir={document.documentElement.dir}>
@@ -155,9 +155,9 @@ export function Studio() {
             {([['mixer', 'Mixer'], ['clip', 'Editor'], ['none', 'Hide']] as const).map(([k, n]) => <button key={k} type="button" aria-pressed={bottom === k} className={`btn btn-sm ${bottom === k ? 'on' : 'btn-ghost'}`} onClick={() => S().set({ bottom: k })}>{t(n)}</button>)}
             <div className="flex-1" /><IconBtn n="fx" sm label={t('Show inspector')} on={show.r} onClick={() => setShow({ ...show, r: !show.r })} />
           </div>
-          {bottom !== 'none' && <><Splitter label={t('Resize bottom panel')} onDrag={(d) => setB(clamp(H - d, 150, 700))} /><section className="bg-panel max-md:max-h-[45vh] overflow-hidden" style={{ height: H }} dir={document.documentElement.dir}>{bottom === 'mixer' ? <Mixer h={H} /> : <div className="flex flex-col h-full">{track && isMidiTrack(track) && track.type === 'instrument' && H > 330 && <div className="p-2 border-b border-line"><Keyboard trackId={track.id} /></div>}<div className="flex-1 min-h-0"><ClipPanel h={track?.type === 'instrument' && H > 330 ? H - 146 : H} /></div></div>}</section></>}
+          {bottom !== 'none' && <><Splitter value={H} label={t('Resize bottom panel')} onDrag={(d) => setB(clamp(H - d, 150, 700))} /><section className="bg-panel max-md:max-h-[45vh] overflow-hidden" style={{ height: H }} dir={document.documentElement.dir}>{bottom === 'mixer' ? <Mixer h={H} /> : <div className="flex flex-col h-full">{track && isMidiTrack(track) && track.type === 'instrument' && H > 330 && <div className="p-2 border-b border-line"><Keyboard trackId={track.id} /></div>}<div className="flex-1 min-h-0"><ClipPanel h={track?.type === 'instrument' && H > 330 ? H - 146 : H} /></div></div>}</section></>}
         </main>
-        {show.r && <><Splitter vertical label={t('Resize inspector')} onDrag={(d) => setR((v) => clamp(v - d, 260, 560))} /><aside className="bg-panel shrink-0 overflow-auto max-md:fixed max-md:inset-x-0 max-md:bottom-[58px] max-md:top-1/3 max-md:!w-full max-md:z-40 max-md:border-t" style={{ width: R }} dir={document.documentElement.dir} aria-label={t('Inspector')}><Inspector /></aside></>}
+        {show.r && <><Splitter vertical value={R} label={t('Resize inspector')} onDrag={(d) => setR((v) => clamp(v - d, 260, 560))} /><aside className="bg-panel shrink-0 overflow-auto max-md:fixed max-md:inset-x-0 max-md:bottom-[58px] max-md:top-1/3 max-md:!w-full max-md:z-40 max-md:border-t" style={{ width: R }} dir={document.documentElement.dir} aria-label={t('Inspector')}><Inspector /></aside></>}
       </div>
     </div>
   );
