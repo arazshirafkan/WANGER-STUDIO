@@ -40,8 +40,10 @@ export function useShortcuts() {
       const a = (Object.entries(useSettings.getState().keys) as [ActionId, string][]).find(([, k]) => k === c);
       if (a) { e.preventDefault(); runAction(a[0]); }
     };
-    window.addEventListener('keydown', f);
-    return () => window.removeEventListener('keydown', f);
+    // After a mouse or touch click the button gives focus back, so Space plays instead of pressing it again. Keyboard clicks (detail 0) keep focus.
+    const g = (e: MouseEvent) => { const b = (e.target as Element).closest?.('button'); if (e.detail > 0 && b && b === document.activeElement && !b.closest('dialog')) b.blur(); };
+    window.addEventListener('keydown', f); window.addEventListener('click', g);
+    return () => { window.removeEventListener('keydown', f); window.removeEventListener('click', g); };
   }, []);
 }
 const tip = (a: ActionId) => `${t(ACTION_NAMES[a])} (${showCombo(useSettings.getState().keys[a])})`;

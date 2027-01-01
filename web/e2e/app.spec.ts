@@ -19,6 +19,7 @@ test('every workspace opens, in English and in Persian right-to-left', async ({ 
 
 test('playback moves, meters show signal, undo and mute work', async ({ page }) => {
   await page.goto('/'); await page.getByRole('button', { name: 'Open the demo' }).click(); await expect(page.locator('[data-clip]').first()).toBeVisible();
+  await nav(page, 'studio'); // Space must play after a mouse click on a button, not press that button again
   const pos = page.getByRole('button', { name: 'Playback position' }); const a = await pos.textContent();
   await page.keyboard.press('Space'); await expect.poll(() => pos.textContent()).not.toBe(a);
   const lit = () => page.getByRole('group', { name: 'Master', exact: true }).locator('canvas').evaluate((c: HTMLCanvasElement) => { const d = c.getContext('2d')!.getImageData(2, 0, 1, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 90) n++; return n; });
