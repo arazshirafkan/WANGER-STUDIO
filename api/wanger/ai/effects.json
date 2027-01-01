@@ -1,0 +1,692 @@
+{
+ "gain": {
+  "name": "Gain",
+  "params": {
+   "gain": [
+    -36,
+    36,
+    "Gain (dB)"
+   ],
+   "invert": [
+    0,
+    1,
+    "Off|On"
+   ]
+  }
+ },
+ "eq": {
+  "name": "Parametric EQ",
+  "params": {
+   "hpOn": [
+    0,
+    1,
+    "Off|On"
+   ],
+   "hpF": [
+    20,
+    20000,
+    "HP frequency (Hz)"
+   ],
+   "hpQ": [
+    0.3,
+    4,
+    "HP Q"
+   ],
+   "lsF": [
+    20,
+    20000,
+    "Low shelf frequency (Hz)"
+   ],
+   "lsG": [
+    -18,
+    18,
+    "Low shelf gain (dB)"
+   ],
+   "b1F": [
+    20,
+    20000,
+    "Bell 1 frequency (Hz)"
+   ],
+   "b1G": [
+    -18,
+    18,
+    "Bell 1 gain (dB)"
+   ],
+   "b1Q": [
+    0.2,
+    12,
+    "Bell 1 Q"
+   ],
+   "b2F": [
+    20,
+    20000,
+    "Bell 2 frequency (Hz)"
+   ],
+   "b2G": [
+    -18,
+    18,
+    "Bell 2 gain (dB)"
+   ],
+   "b2Q": [
+    0.2,
+    12,
+    "Bell 2 Q"
+   ],
+   "b3F": [
+    20,
+    20000,
+    "Bell 3 frequency (Hz)"
+   ],
+   "b3G": [
+    -18,
+    18,
+    "Bell 3 gain (dB)"
+   ],
+   "b3Q": [
+    0.2,
+    12,
+    "Bell 3 Q"
+   ],
+   "hsF": [
+    20,
+    20000,
+    "High shelf frequency (Hz)"
+   ],
+   "hsG": [
+    -18,
+    18,
+    "High shelf gain (dB)"
+   ],
+   "lpOn": [
+    0,
+    1,
+    "Off|On"
+   ],
+   "lpF": [
+    20,
+    20000,
+    "LP frequency (Hz)"
+   ],
+   "lpQ": [
+    0.3,
+    4,
+    "LP Q"
+   ],
+   "out": [
+    -18,
+    18,
+    "Output (dB)"
+   ]
+  }
+ },
+ "compressor": {
+  "name": "Compressor",
+  "params": {
+   "threshold": [
+    -60,
+    0,
+    "Threshold (dB)"
+   ],
+   "ratio": [
+    1,
+    20,
+    "Ratio (:1)"
+   ],
+   "attack": [
+    0.1,
+    200,
+    "Attack (ms)"
+   ],
+   "release": [
+    5,
+    2000,
+    "Release (ms)"
+   ],
+   "knee": [
+    0,
+    24,
+    "Knee (dB)"
+   ],
+   "makeup": [
+    0,
+    24,
+    "Makeup gain (dB)"
+   ],
+   "mix": [
+    0,
+    100,
+    "Mix (%)"
+   ]
+  }
+ },
+ "limiter": {
+  "name": "Limiter",
+  "params": {
+   "drive": [
+    0,
+    24,
+    "Input drive (dB)"
+   ],
+   "ceiling": [
+    -18,
+    0,
+    "Ceiling (dB)"
+   ],
+   "release": [
+    5,
+    1000,
+    "Release (ms)"
+   ],
+   "output": [
+    -24,
+    0,
+    "Output (dB)"
+   ],
+   "truePeak": [
+    0,
+    1,
+    "Off|On"
+   ]
+  }
+ },
+ "gate": {
+  "name": "Noise Gate",
+  "params": {
+   "threshold": [
+    -80,
+    0,
+    "Threshold (dB)"
+   ],
+   "range": [
+    0,
+    80,
+    "Range (dB)"
+   ],
+   "attack": [
+    0.1,
+    50,
+    "Attack (ms)"
+   ],
+   "hold": [
+    0,
+    500,
+    "Hold (ms)"
+   ],
+   "release": [
+    5,
+    1000,
+    "Release (ms)"
+   ]
+  }
+ },
+ "deesser": {
+  "name": "De-esser",
+  "params": {
+   "freq": [
+    2000,
+    12000,
+    "Frequency (Hz)"
+   ],
+   "threshold": [
+    -60,
+    0,
+    "Threshold (dB)"
+   ],
+   "ratio": [
+    1,
+    10,
+    "Ratio (:1)"
+   ],
+   "range": [
+    0,
+    24,
+    "Range (dB)"
+   ]
+  }
+ },
+ "reverb": {
+  "name": "Reverb",
+  "params": {
+   "type": [
+    0,
+    2,
+    "Room|Hall|Plate"
+   ],
+   "decay": [
+    0.1,
+    12,
+    "Decay (s)"
+   ],
+   "size": [
+    0,
+    100,
+    "Size (%)"
+   ],
+   "predelay": [
+    0,
+    200,
+    "Pre-delay (ms)"
+   ],
+   "damping": [
+    500,
+    18000,
+    "Damping (Hz)"
+   ],
+   "lowCut": [
+    20,
+    1000,
+    "Low cut (Hz)"
+   ],
+   "width": [
+    0,
+    150,
+    "Width (%)"
+   ],
+   "mix": [
+    0,
+    100,
+    "Mix (%)"
+   ]
+  }
+ },
+ "delay": {
+  "name": "Delay",
+  "params": {
+   "sync": [
+    0,
+    9,
+    "Free|1/1|1/2|1/4 D|1/4|1/8 D|1/4 T|1/8|1/8 T|1/16"
+   ],
+   "time": [
+    1,
+    2000,
+    "Time (ms)"
+   ],
+   "feedback": [
+    0,
+    95,
+    "Feedback (%)"
+   ],
+   "pingpong": [
+    0,
+    1,
+    "Off|On"
+   ],
+   "width": [
+    0,
+    150,
+    "Width (%)"
+   ],
+   "lowCut": [
+    20,
+    2000,
+    "Low cut (Hz)"
+   ],
+   "highCut": [
+    500,
+    20000,
+    "High cut (Hz)"
+   ],
+   "mix": [
+    0,
+    100,
+    "Mix (%)"
+   ]
+  }
+ },
+ "saturation": {
+  "name": "Saturation",
+  "params": {
+   "drive": [
+    0,
+    48,
+    "Drive (dB)"
+   ],
+   "tone": [
+    500,
+    20000,
+    "Tone (Hz)"
+   ],
+   "level": [
+    -36,
+    12,
+    "Level (dB)"
+   ],
+   "mix": [
+    0,
+    100,
+    "Mix (%)"
+   ]
+  }
+ },
+ "overdrive": {
+  "name": "Overdrive",
+  "params": {
+   "drive": [
+    0,
+    48,
+    "Drive (dB)"
+   ],
+   "tone": [
+    500,
+    20000,
+    "Tone (Hz)"
+   ],
+   "level": [
+    -36,
+    12,
+    "Level (dB)"
+   ],
+   "mix": [
+    0,
+    100,
+    "Mix (%)"
+   ]
+  }
+ },
+ "distortion": {
+  "name": "Distortion",
+  "params": {
+   "drive": [
+    0,
+    48,
+    "Drive (dB)"
+   ],
+   "tone": [
+    500,
+    20000,
+    "Tone (Hz)"
+   ],
+   "level": [
+    -36,
+    12,
+    "Level (dB)"
+   ],
+   "mix": [
+    0,
+    100,
+    "Mix (%)"
+   ]
+  }
+ },
+ "fuzz": {
+  "name": "Fuzz",
+  "params": {
+   "drive": [
+    0,
+    48,
+    "Drive (dB)"
+   ],
+   "tone": [
+    500,
+    20000,
+    "Tone (Hz)"
+   ],
+   "level": [
+    -36,
+    12,
+    "Level (dB)"
+   ],
+   "mix": [
+    0,
+    100,
+    "Mix (%)"
+   ]
+  }
+ },
+ "amp": {
+  "name": "Amp Simulator",
+  "params": {
+   "model": [
+    0,
+    3,
+    "Clean|Crunch|High Gain|Bass"
+   ],
+   "gain": [
+    0,
+    10,
+    "Gain"
+   ],
+   "bass": [
+    0,
+    10,
+    "Bass"
+   ],
+   "mid": [
+    0,
+    10,
+    "Middle"
+   ],
+   "treble": [
+    0,
+    10,
+    "Treble"
+   ],
+   "presence": [
+    0,
+    10,
+    "Presence"
+   ],
+   "master": [
+    0,
+    10,
+    "Master"
+   ],
+   "level": [
+    -36,
+    12,
+    "Level (dB)"
+   ]
+  }
+ },
+ "cabinet": {
+  "name": "Cabinet",
+  "params": {
+   "model": [
+    0,
+    4,
+    "1x12 Open|2x12 Combo|4x12 Closed|8x10 Bass|User IR"
+   ],
+   "micPos": [
+    0,
+    100,
+    "Mic off-axis (%)"
+   ],
+   "micDist": [
+    0,
+    100,
+    "Mic distance (%)"
+   ],
+   "mix": [
+    0,
+    100,
+    "Mix (%)"
+   ]
+  }
+ },
+ "chorus": {
+  "name": "Chorus",
+  "params": {
+   "rate": [
+    0.05,
+    8,
+    "Rate (Hz)"
+   ],
+   "depth": [
+    0,
+    100,
+    "Depth (%)"
+   ],
+   "mix": [
+    0,
+    100,
+    "Mix (%)"
+   ]
+  }
+ },
+ "flanger": {
+  "name": "Flanger",
+  "params": {
+   "rate": [
+    0.02,
+    5,
+    "Rate (Hz)"
+   ],
+   "depth": [
+    0,
+    100,
+    "Depth (%)"
+   ],
+   "feedback": [
+    -90,
+    90,
+    "Feedback (%)"
+   ],
+   "mix": [
+    0,
+    100,
+    "Mix (%)"
+   ]
+  }
+ },
+ "phaser": {
+  "name": "Phaser",
+  "params": {
+   "rate": [
+    0.02,
+    8,
+    "Rate (Hz)"
+   ],
+   "depth": [
+    0,
+    100,
+    "Depth (%)"
+   ],
+   "feedback": [
+    0,
+    90,
+    "Feedback (%)"
+   ],
+   "mix": [
+    0,
+    100,
+    "Mix (%)"
+   ]
+  }
+ },
+ "tremolo": {
+  "name": "Tremolo",
+  "params": {
+   "rate": [
+    0.1,
+    20,
+    "Rate (Hz)"
+   ],
+   "depth": [
+    0,
+    100,
+    "Depth (%)"
+   ],
+   "shape": [
+    0,
+    100,
+    "Square shape (%)"
+   ],
+   "stereo": [
+    0,
+    100,
+    "Stereo pan (%)"
+   ]
+  }
+ },
+ "wah": {
+  "name": "Wah",
+  "params": {
+   "mode": [
+    0,
+    2,
+    "Envelope|LFO|Manual"
+   ],
+   "position": [
+    0,
+    100,
+    "Position (%)"
+   ],
+   "sens": [
+    -12,
+    36,
+    "Sensitivity (dB)"
+   ],
+   "rate": [
+    0.1,
+    10,
+    "Rate (Hz)"
+   ],
+   "q": [
+    1,
+    12,
+    "Resonance"
+   ],
+   "mix": [
+    0,
+    100,
+    "Mix (%)"
+   ]
+  }
+ },
+ "denoise": {
+  "name": "Noise Reduction",
+  "params": {
+   "amount": [
+    0,
+    40,
+    "Reduction (dB)"
+   ],
+   "sensitivity": [
+    0.5,
+    6,
+    "Sensitivity"
+   ],
+   "smoothing": [
+    0,
+    95,
+    "Smoothing (%)"
+   ]
+  }
+ },
+ "dehum": {
+  "name": "Hum Removal",
+  "params": {
+   "mains": [
+    0,
+    1,
+    "50 Hz|60 Hz"
+   ],
+   "harmonics": [
+    1,
+    12,
+    "Harmonics"
+   ],
+   "q": [
+    5,
+    80,
+    "Notch Q"
+   ]
+  }
+ },
+ "stereo": {
+  "name": "Stereo Imager",
+  "params": {
+   "width": [
+    0,
+    200,
+    "Width (%)"
+   ],
+   "monoBelow": [
+    20,
+    500,
+    "Mono below (Hz)"
+   ]
+  }
+ }
+}

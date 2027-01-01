@@ -13,3 +13,7 @@ api/var/
 *.db
 .DS_Store
 *.tsbuildinfo
+test-results/
+playwright-report/
+*.egg-info/
+/api/data/
