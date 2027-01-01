@@ -1,10 +1,15 @@
 import { useSettings, type Lang } from '../state/settings.ts';
 import { fa } from './fa.ts';
 
+/** Texts requested in Persian without a translation; the end-to-end test asserts this stays empty. */
+export const missing = new Set<string>();
+if (typeof window !== 'undefined') (window as unknown as { __missingText: Set<string> }).__missingText = missing;
+
 /** Keys are the English strings; `{name}` placeholders are filled from `v`. The app remounts on language change. */
 export function t(s: string, v?: Record<string, string | number>): string {
   const lang = useSettings.getState().lang;
   let o = lang === 'fa' ? (fa[s] ?? s) : s;
+  if (lang === 'fa' && o === s && !(s in fa) && /[a-z]{2}/i.test(s)) missing.add(s);
   if (v) for (const k in v) o = o.replaceAll(`{${k}}`, typeof v[k] === 'number' ? num(v[k] as number, 2) : (v[k] as string));
   return o;
 }

@@ -14,7 +14,7 @@ export function Account() {
     {mode === 'up' && <label className="label flex flex-col gap-1">{t('Display name')}<input className="field" required maxLength={80} autoComplete="name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /></label>}
     <label className="label flex flex-col gap-1">{t('Email')}<input className="field" dir="ltr" type="email" required autoComplete="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
     <label className="label flex flex-col gap-1">{t('Password')}<input className="field" dir="ltr" type="password" required minLength={mode === 'up' ? 10 : 1} autoComplete={mode === 'up' ? 'new-password' : 'current-password'} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />{mode === 'up' && <span>{t('At least 10 characters')}</span>}</label>
-    {err && <p role="alert" className="text-rec">{err}</p>}
+    {err && <p role="alert" className="text-rec">{t(err)}</p>}
     <div className="flex gap-2 flex-wrap"><button type="submit" className="btn btn-pri" disabled={busy}>{mode === 'in' ? t('Sign in') : t('Create account')}</button><button type="button" className="btn btn-ghost" onClick={() => { setMode(mode === 'in' ? 'up' : 'in'); setErr(''); }}>{mode === 'in' ? t('Create an account instead') : t('I already have an account')}</button></div>
   </form>;
 }
